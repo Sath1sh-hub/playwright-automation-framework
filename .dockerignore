@@ -1,0 +1,34 @@
+# Keep in step with .gitignore. A leading **/ also matches in subfolders.
+
+# Environment files and credentials (.env.example holds only public demo values)
+**/.env
+**/.env.*
+!.env.example
+**/*.env
+**/*.pem
+**/*.key
+**/.npmrc
+
+# Saved logins
+playwright/.auth
+**/auth.json
+**/storageState.json
+
+# Editor and local tool settings
+**/.vscode
+**/.idea
+**/.claude
+
+# Dependencies, results and reports
+**/node_modules
+**/test-results
+**/playwright-report
+**/blob-report
+**/coverage
+**/*.log
+
+# Not needed in the image
+.git
+.github
+**/.DS_Store
+**/Thumbs.db

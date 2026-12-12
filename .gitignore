@@ -1,0 +1,26 @@
+node_modules/
+.env
+.env.*
+!.env.example
+test-results/
+playwright-report/
+blob-report/
+playwright/.auth/*
+!playwright/.auth/.gitkeep
+*.log
+
+# Other env files, saved logins, keys and tokens
+*.env
+auth.json
+storageState.json
+*.pem
+*.key
+.npmrc
+
+# Editors, local tool settings, coverage and OS files
+.vscode/
+.idea/
+.claude/settings.local.json
+coverage/
+.DS_Store
+Thumbs.db
