@@ -63,44 +63,43 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+      - name: Test artifact safety
+        id: safety
+        run: npm run test:security
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
 
       - name: Run tests
         id: tests
-        run: npm test
-
-      # Failure snapshots (*.md) include the contents of password boxes: never upload them.
-      - name: Remove page snapshots
-        if: ${{ !cancelled() }}
-        shell: bash
+        shell: bash # fails the step if npm test fails, despite the pipe
         run: |
-          for dir in test-results playwright-report; do
-            if [ -d "$dir" ]; then find "$dir" -name '*.md' -delete; fi
-          done
+          mkdir -p test-results/logs
+          # The job log is public too, so it is redacted on its way out.
+          npm test 2>&1 | node .github/scripts/sanitize-artifacts.js --filter | tee test-results/logs/test-run.log
 
-      - name: Upload HTML report
-        if: ${{ !cancelled() }}
+      # The repository is public, so artifacts are too. Only redacted text copied to
+      # public-artifacts/ is uploaded; screenshots, videos and traces are discarded with the runner.
+      - name: Sanitize debugging artifacts
+        id: sanitize
+        if: ${{ !cancelled() && steps.safety.outcome == 'success' }}
+        run: node .github/scripts/sanitize-artifacts.js
+
+      - name: Upload sanitized report
+        if: ${{ !cancelled() && steps.sanitize.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 14
-
-      - name: Upload videos and screenshots
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-results
-          path: test-results/
-          retention-days: 14
-          if-no-files-found: ignore
+          name: playwright-public
+          path: public-artifacts/
+          retention-days: 7
+          if-no-files-found: error
 
       # Public site: main only, and only when this run's tests actually produced the report.
       - name: Build sanitized Pages site
         id: pages
         if: >-
           ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+          steps.sanitize.outputs.report == 'true' &&
           (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') }}
         run: node .github/scripts/build-pages-site.js
 

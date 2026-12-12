@@ -1,4 +1,11 @@
-import { test as base, expect, type Browser, type Page, type TestInfo } from '@playwright/test';
+import {
+  test as base,
+  expect,
+  type Browser,
+  type BrowserContext,
+  type Page,
+  type TestInfo,
+} from '@playwright/test';
 import { environment } from '../../config/environment';
 import { ApiClient } from '../api/ApiClient';
 import { EmployeeApi } from '../api/EmployeeApi';
@@ -17,6 +24,8 @@ import { LeaveService } from '../services/LeaveService';
 import { UserService } from '../services/UserService';
 import type { Employee } from '../types/employee.types';
 import type { SystemAccount } from '../types/user.types';
+import { hideDemoCredentials } from '../utils/demoCredentials';
+import { EvidenceHelper } from '../utils/EvidenceHelper';
 
 /** A second, separately signed-in person: a new employee with a self-service account. */
 export interface EssUser {
@@ -30,6 +39,8 @@ export interface EssUser {
 interface Options {
   /** Start the test already logged in as administrator: test.use({ authenticated: true }). */
   authenticated: boolean;
+  /** Keep the demo's printed password out of videos and screenshots. */
+  hideCredentials: boolean;
 }
 
 interface Fixtures {
@@ -51,6 +62,9 @@ interface Fixtures {
   leaveService: LeaveService;
   employee: Employee;
   essUser: EssUser;
+  evidence: EvidenceHelper;
+  /** Opens a page in a separate, signed-out browser session that is recorded like the main one. */
+  newSession: () => Promise<Page>;
 }
 
 /** Signs in once per environment, project and parallel worker, which avoids write races. */
@@ -68,6 +82,7 @@ function adminStorageState(
 
 export const test = base.extend<Options & Fixtures>({
   authenticated: [false, { option: true }],
+  hideCredentials: [true, { option: true }],
 
   /** Path of a saved administrator session. */
   adminSession: async ({ browser, baseURL }, use, testInfo) => {
@@ -76,7 +91,12 @@ export const test = base.extend<Options & Fixtures>({
 
   // Extends `context`, not `storageState`: Playwright's automatic fixtures depend on storageState,
   // so work done there runs for every test and before `use` options are applied.
-  context: async ({ context, authenticated, browser, baseURL }, use, testInfo) => {
+  context: async (
+    { context, authenticated, hideCredentials, browser, baseURL },
+    use,
+    testInfo,
+  ) => {
+    if (hideCredentials) await hideDemoCredentials(context);
     if (authenticated) {
       await context.setStorageState(await adminStorageState(browser, baseURL, testInfo));
     }
@@ -148,27 +168,51 @@ export const test = base.extend<Options & Fixtures>({
     await use(await employeeService.create());
   },
 
-  essUser: async ({ employee, userService, browser, playwright }, use) => {
-    const account = await userService.create(employee.empNumber);
-    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
-    try {
-      const page = await context.newPage();
-      const loginPage = new LoginPage(page);
-      await loginPage.goto();
-      await loginPage.login(account);
-      await new DashboardPage(page).waitUntilLoaded();
-      // page.request resolves paths against the UI base URL, so API calls need their own context.
-      const request = await playwright.request.newContext({
-        baseURL: environment.apiBaseUrl,
-        storageState: await context.storageState(),
+  evidence: async ({}, use, testInfo) => {
+    await use(new EvidenceHelper(testInfo));
+  },
+
+  // Playwright's `video` setting only records its built-in context, so extra ones are recorded here.
+  newSession: async ({ browser, video, hideCredentials }, use, testInfo) => {
+    const contexts: BrowserContext[] = [];
+    const record = video !== 'off';
+    await use(async () => {
+      const context = await browser.newContext({
+        storageState: { cookies: [], origins: [] },
+        ...(record ? { recordVideo: { dir: testInfo.outputPath('.recording') } } : {}),
       });
-      try {
-        await use({ employee, account, page, api: new ApiClient(request) });
-      } finally {
-        await request.dispose();
-      }
-    } finally {
+      contexts.push(context);
+      if (hideCredentials) await hideDemoCredentials(context);
+      return context.newPage();
+    });
+    for (const [index, context] of contexts.entries()) {
+      const videos = context.pages().flatMap((page) => page.video() ?? []);
       await context.close();
+      for (const [page, recording] of videos.entries()) {
+        const file = testInfo.outputPath(`video-session-${index + 1}-${page + 1}.webm`);
+        await recording.saveAs(file);
+        await recording.delete();
+        testInfo.attachments.push({ name: 'video', path: file, contentType: 'video/webm' });
+      }
+    }
+  },
+
+  essUser: async ({ employee, userService, newSession, playwright }, use) => {
+    const account = await userService.create(employee.empNumber);
+    const page = await newSession();
+    const loginPage = new LoginPage(page);
+    await loginPage.goto();
+    await loginPage.login(account);
+    await new DashboardPage(page).waitUntilLoaded();
+    // page.request resolves paths against the UI base URL, so API calls need their own context.
+    const request = await playwright.request.newContext({
+      baseURL: environment.apiBaseUrl,
+      storageState: await page.context().storageState(),
+    });
+    try {
+      await use({ employee, account, page, api: new ApiClient(request) });
+    } finally {
+      await request.dispose();
     }
   },
 });

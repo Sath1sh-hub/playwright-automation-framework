@@ -47,9 +47,13 @@ export class PIMPage extends BasePage {
     await this.row(employeeId).locator('.bi-pencil-fill').click();
   }
 
-  async deleteEmployee(employeeId: string): Promise<void> {
+  /** beforeConfirm runs while the confirmation dialog is open. */
+  async deleteEmployee(employeeId: string, beforeConfirm?: () => Promise<void>): Promise<void> {
     await this.row(employeeId).locator('.bi-trash').click();
-    await new Modal(this.page).dismiss('Yes, Delete');
+    const dialog = new Modal(this.page);
+    await dialog.root.waitFor();
+    await beforeConfirm?.();
+    await dialog.dismiss('Yes, Delete');
   }
 
   async gotoAddEmployee(): Promise<void> {

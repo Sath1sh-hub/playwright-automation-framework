@@ -24,6 +24,8 @@ playwright/.auth
 **/test-results
 **/playwright-report
 **/pages-site
+**/public-artifacts*
+**/local-evidence
 **/blob-report
 **/coverage
 **/*.log

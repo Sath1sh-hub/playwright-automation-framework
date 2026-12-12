@@ -9,12 +9,15 @@ export abstract class BasePage {
   readonly sidebar: Sidebar;
   /** Success or error message shown after an action. */
   readonly toast: Locator;
+  /** For pages that reload a list afterwards, which can raise a second, informational toast. */
+  readonly successToast: Locator;
   private readonly spinners: Locator;
 
   constructor(readonly page: Page) {
     this.header = new Header(page);
     this.sidebar = new Sidebar(page);
     this.toast = page.locator('.oxd-toast');
+    this.successToast = page.locator('.oxd-toast--success');
     this.spinners = page.locator('.oxd-loading-spinner');
   }
 

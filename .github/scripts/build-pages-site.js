@@ -2,28 +2,14 @@
 // Only index.html is published, with a notice added: playwright-report/data holds screenshots, videos and snapshots.
 // Fails, publishing nothing, if the report cannot be read or contains anything sensitive.
 const fs = require('node:fs');
-const zlib = require('node:zlib');
+const { readZip } = require('./zip');
 
 const SOURCE = 'playwright-report/index.html';
 const TARGET = 'pages-site';
 
 /** The report keeps its results in a zip embedded in index.html. */
 function readEntries(zip) {
-  const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
-  if (end < 0) throw new Error('The embedded report data is not a zip file.');
-  const entries = [];
-  let at = zip.readUInt32LE(end + 16);
-  for (let left = zip.readUInt16LE(end + 10); left > 0; left--) {
-    const method = zip.readUInt16LE(at + 10);
-    const size = zip.readUInt32LE(at + 20);
-    const nameLength = zip.readUInt16LE(at + 28);
-    const local = zip.readUInt32LE(at + 42);
-    const name = zip.toString('utf8', at + 46, at + 46 + nameLength);
-    const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
-    const raw = zip.subarray(start, start + size);
-    entries.push({ name, text: (method === 8 ? zlib.inflateRawSync(raw) : raw).toString('utf8') });
-    at += 46 + nameLength + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
-  }
+  const entries = readZip(zip).map(({ name, data }) => ({ name, text: data.toString('utf8') }));
   if (entries.length === 0) throw new Error('The embedded report data is empty.');
   return entries;
 }
@@ -39,8 +25,8 @@ function addNotice(html) {
     : '';
   const notice =
     '<p role="note" style="margin:0;padding:8px 16px;background:#fff8c5;color:#1f2328;font:14px sans-serif">' +
-    'Screenshots, videos and other attachments are deliberately not published here, so their links ' +
-    'do not open. Download the <b>playwright-report</b> artifact from the workflow run to see them.' +
+    'Screenshots, videos and traces are deliberately not published, so their links do not open. ' +
+    'The <b>playwright-public</b> artifact of the workflow run holds this report and redacted logs.' +
     `${run}</p>`;
   // A function, so "$" in the report is never treated as a replacement pattern.
   return html.replace(root, () => notice + root);

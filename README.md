@@ -91,18 +91,46 @@ then `.env.<environment>`, then `.env`. A prefixed name such as `STAGING_BASE_UR
 | `ALL_BROWSERS` | Run `@mutating` tests in Firefox and WebKit too |
 | `LOG_LEVEL` | `debug`, `info`, `warn` (default), `error` |
 
-## Reporting and credentials
+## Evidence, reports and credentials
 
-HTML report in `playwright-report/`, JUnit XML in `test-results/junit.xml`, screenshot and video
-on failure, and locally a trace on the first retry (`RETRIES=1`).
+| Output | Where | When |
+| --- | --- | --- |
+| Validation screenshots | `test-results/evidence/<project>/<test>/NN-name.png` | at the checks a test makes, via the `evidence` fixture |
+| End-of-test screenshots | `test-results/artifacts/` | every browser test |
+| Videos | `test-results/artifacts/` | every browser test, including second sign-ins (`newSession`) |
+| Traces | `test-results/artifacts/` | failed tests only |
+| HTML report, JUnit XML | `playwright-report/`, `test-results/junit.xml` | every run |
+| Run log | `test-results/logs/test-run.log` | CI only |
 
-> **Local reports can contain passwords.** Failure snapshots (`error-context.md`, also attached to
-> the HTML report) show what is typed in password boxes, and traces record request bodies and
-> session cookies. Do not share them when using real accounts.
+API tests use no browser, so they have no screenshots or video.
 
-In CI, traces are off and every `*.md` snapshot is deleted before upload. Passwords are typed with
-`fillSecret`, so they do not appear in report step titles. Screenshots and videos show masked
-password boxes, but can show data visible on screen.
+> **Local output contains passwords.** Traces, error snapshots and report code snippets are not
+> redacted on your machine. Do not share them when using real accounts.
+
+### What becomes public
+
+The repository is public, so CI artifacts are treated as public too.
+
+| | Uploaded from CI | Why |
+| --- | --- | --- |
+| HTML report page | yes, if it passes the secret checks | text only; also published to GitHub Pages |
+| JUnit XML, run log, error details | yes, redacted | text can be searched |
+| Screenshots, videos | **no** | no check can tell what a picture shows, and the demo is shared |
+| Traces, report attachments | **no** | they hold screen images, page content and sessions |
+
+`.github/scripts/sanitize-artifacts.js` copies the allowed files to `public-artifacts/`, leaving
+the originals untouched, and lists what it kept back in `SUMMARY.md`. If it fails, nothing is
+uploaded. `npm run test:security` checks these rules with made-up secrets.
+
+**Screenshots, videos and traces exist only where the tests ran.** Those made in CI are discarded
+with the runner, so run the tests locally to get them. They can show other demo users' data: check
+them before sharing. The login page's printed credentials are hidden in every browser test except
+the visual one, whose baseline includes them.
+
+Redaction recognises known kinds of secret. Text such as an assertion message can still quote
+names or other data from the shared demo.
+
+Passwords must be typed with `fillSecret`: `locator.fill` records the value in the report.
 
 ## Docker
 
@@ -114,8 +142,9 @@ docker run --rm --ipc=host --env-file .env playwright-framework
 ## GitHub Actions
 
 `.github/workflows/playwright.yml` runs on pushes and pull requests to `main`, or manually.
-It checks secrets, type-checks, runs the tests in the Playwright container, removes page
-snapshots and keeps the report for 14 days.
+It checks secrets, type-checks, runs the safety tests and the tests in the Playwright container, and
+keeps the sanitized `playwright-public` artifact for 7 days. On `main` it also
+publishes the report page, without any attachments, to GitHub Pages.
 
 Add two repository secrets: `ORANGEHRM_USERNAME` and `ORANGEHRM_PASSWORD`. Pull requests from
 forks receive no secrets and stop at the first step.

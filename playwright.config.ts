@@ -32,10 +32,11 @@ export default defineConfig({
   use: {
     actionTimeout: 15_000,
     navigationTimeout: 45_000,
-    screenshot: 'only-on-failure',
-    // Traces record request bodies and session cookies, so CI never produces them.
-    trace: environment.isCI ? 'off' : 'on-first-retry',
-    video: 'retain-on-failure',
+    screenshot: 'on',
+    // Traces record passwords and session cookies, and pictures show whatever was on screen. CI
+    // never uploads any of them (.github/scripts/sanitize-artifacts.js); keep local ones private.
+    trace: 'retain-on-failure',
+    video: 'on',
   },
   projects: browserProjects,
 });

@@ -17,6 +17,7 @@
     "test:staging": "cross-env TEST_ENV=staging playwright test",
     "test:update-snapshots": "playwright test tests/visual --update-snapshots",
     "report": "playwright show-report",
+    "test:security": "node --test .github/scripts/sanitize-artifacts.test.js",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
