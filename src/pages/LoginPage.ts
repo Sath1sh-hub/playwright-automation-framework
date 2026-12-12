@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { ROUTES } from '../constants/test-constants';
 import type { Credentials } from '../types/user.types';
+import { fillSecret } from '../utils/fillSecret';
 import { BasePage } from './BasePage';
 
 export class LoginPage extends BasePage {
@@ -9,13 +10,17 @@ export class LoginPage extends BasePage {
   readonly passwordInput: Locator;
   readonly loginButton: Locator;
   readonly errorMessage: Locator;
+  readonly requiredMessages: Locator;
+  private readonly forgotPasswordLink: Locator;
 
   constructor(page: Page) {
     super(page);
-    this.usernameInput = page.getByTestId('username');
-    this.passwordInput = page.getByTestId('password');
-    this.loginButton = page.getByTestId('login-button');
-    this.errorMessage = page.getByTestId('error');
+    this.usernameInput = page.getByPlaceholder('Username');
+    this.passwordInput = page.getByPlaceholder('Password');
+    this.loginButton = page.getByRole('button', { name: 'Login' });
+    this.errorMessage = page.locator('.oxd-alert-content-text');
+    this.requiredMessages = page.locator('.oxd-input-field-error-message');
+    this.forgotPasswordLink = page.getByText('Forgot your password?');
   }
 
   protected get readyLocator(): Locator {
@@ -24,7 +29,11 @@ export class LoginPage extends BasePage {
 
   async login({ username, password }: Credentials): Promise<void> {
     await this.usernameInput.fill(username);
-    await this.passwordInput.fill(password);
+    await fillSecret(this.passwordInput, password);
     await this.loginButton.click();
+  }
+
+  async openPasswordReset(): Promise<void> {
+    await this.forgotPasswordLink.click();
   }
 }

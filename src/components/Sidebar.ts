@@ -1,40 +1,17 @@
 import type { Locator, Page } from '@playwright/test';
-import { WaitUtils } from '../utils/WaitUtils';
 
 export class Sidebar {
-  readonly logoutLink: Locator;
-  private readonly menu: Locator;
-  private readonly openButton: Locator;
-  private readonly closeButton: Locator;
-  private readonly resetLink: Locator;
+  readonly items: Locator;
 
   constructor(page: Page) {
-    this.menu = page.locator('.bm-menu-wrap');
-    this.openButton = page.getByRole('button', { name: 'Open Menu' });
-    this.closeButton = page.getByRole('button', { name: 'Close Menu' });
-    this.logoutLink = page.getByTestId('logout-sidebar-link');
-    this.resetLink = page.getByTestId('reset-sidebar-link');
+    this.items = page.locator('.oxd-main-menu-item');
   }
 
-  async open(): Promise<void> {
-    await this.openButton.click();
-    await this.logoutLink.waitFor({ state: 'visible' });
-    await WaitUtils.forAnimations(this.menu);
+  item(module: string): Locator {
+    return this.items.filter({ hasText: new RegExp(`^\\s*${module}\\s*$`) });
   }
 
-  async close(): Promise<void> {
-    await this.closeButton.click();
-    await this.logoutLink.waitFor({ state: 'hidden' });
-  }
-
-  async logout(): Promise<void> {
-    await this.open();
-    await this.logoutLink.click();
-  }
-
-  async resetAppState(): Promise<void> {
-    await this.open();
-    await this.resetLink.click();
-    await this.close();
+  async open(module: string): Promise<void> {
+    await this.item(module).click();
   }
 }

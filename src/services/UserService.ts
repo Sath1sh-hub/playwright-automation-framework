@@ -1,25 +1,36 @@
 import { ApiClient } from '../api/ApiClient';
 import type { UserApi } from '../api/UserApi';
-import type { AuthSession, Credentials, NewUser, User } from '../types/user.types';
+import { UserFactory } from '../factories/UserFactory';
+import type { SystemAccount, SystemUser } from '../types/user.types';
 
+/** Creates test system users and removes exactly those. */
 export class UserService {
-  constructor(
-    private readonly client: ApiClient,
-    private readonly userApi: UserApi,
-  ) {}
+  private readonly owned = new Set<number>();
 
-  /** Logs in and authorises every later request made through the shared client. */
-  async signIn(credentials: Credentials): Promise<AuthSession> {
-    const session = ApiClient.ensureOk(await this.userApi.login(credentials));
-    this.client.setAuthToken(session.accessToken);
-    return session;
+  constructor(private readonly userApi: UserApi) {}
+
+  async create(empNumber: number, overrides: Partial<SystemAccount> = {}): Promise<SystemAccount> {
+    const account = UserFactory.build(overrides);
+    const { data } = ApiClient.ensureOk(await this.userApi.create(empNumber, account));
+    this.owned.add(data.id);
+    return account;
   }
 
-  async getProfile(): Promise<User> {
-    return ApiClient.ensureOk(await this.userApi.getCurrentUser());
+  async findByUsername(username: string): Promise<SystemUser | undefined> {
+    const { data } = ApiClient.ensureOk(await this.userApi.list({ username }));
+    return data.find((user) => user.userName === username);
   }
 
-  async registerUser(user: NewUser): Promise<User> {
-    return ApiClient.ensureOk(await this.userApi.create(user));
+  /** Takes ownership of an account the test created through the UI. */
+  async adopt(username: string): Promise<SystemUser | undefined> {
+    const user = await this.findByUsername(username);
+    if (user) this.owned.add(user.id);
+    return user;
+  }
+
+  async cleanup(): Promise<void> {
+    if (this.owned.size === 0) return;
+    ApiClient.ensureOk(await this.userApi.delete([...this.owned]));
+    this.owned.clear();
   }
 }

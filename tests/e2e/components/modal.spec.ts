@@ -1,7 +1,7 @@
 import { Modal } from '../../../src/components/Modal';
 import { expect, test } from '../../../src/fixtures/test-fixtures';
 
-// SauceDemo has no dialogs, so the reusable Modal component is verified against local markup.
+// Component check against local markup; the employee delete test uses it on the real dialog.
 test.describe('Modal component', () => {
   test('reads and dismisses a named dialog', async ({ page }) => {
     await page.setContent(`

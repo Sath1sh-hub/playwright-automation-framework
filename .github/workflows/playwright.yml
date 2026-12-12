@@ -18,28 +18,27 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Cancelling mid-run would leave test records behind on the shared demo.
+  cancel-in-progress: false
 
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     # Same image as the Dockerfile, so visual baselines render identically.
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble
     env:
       HOME: /root # Firefox refuses to run as root with the runner's default HOME
       TEST_ENV: ${{ inputs.environment || 'qa' }}
-      SAUCE_USERNAME: ${{ secrets.SAUCE_USERNAME }}
-      SAUCE_PASSWORD: ${{ secrets.SAUCE_PASSWORD }}
-      API_USERNAME: ${{ secrets.API_USERNAME }}
-      API_PASSWORD: ${{ secrets.API_PASSWORD }}
+      ORANGEHRM_USERNAME: ${{ secrets.ORANGEHRM_USERNAME }}
+      ORANGEHRM_PASSWORD: ${{ secrets.ORANGEHRM_PASSWORD }}
     steps:
       - name: Check required secrets
         shell: bash
         run: |
           missing=()
-          for name in SAUCE_USERNAME SAUCE_PASSWORD API_USERNAME API_PASSWORD; do
+          for name in ORANGEHRM_USERNAME ORANGEHRM_PASSWORD; do
             [[ -n "${!name}" ]] || missing+=("$name")
           done
           if (( ${#missing[@]} )); then
@@ -66,6 +65,15 @@ jobs:
       - name: Run tests
         run: npm test
 
+      # Failure snapshots (*.md) include the contents of password boxes: never upload them.
+      - name: Remove page snapshots
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          for dir in test-results playwright-report; do
+            if [ -d "$dir" ]; then find "$dir" -name '*.md' -delete; fi
+          done
+
       - name: Upload HTML report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -74,7 +82,7 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
-      - name: Upload traces, videos and screenshots
+      - name: Upload videos and screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:

@@ -3,33 +3,18 @@ export interface Credentials {
   password: string;
 }
 
-export interface NewUser {
-  firstName: string;
-  lastName: string;
-  username: string;
-  email: string;
-  age: number;
+export type UserRole = 'Admin' | 'ESS';
+
+export interface SystemAccount extends Credentials {
+  role: UserRole;
+  enabled: boolean;
 }
 
-export interface User extends NewUser {
+export interface SystemUser {
   id: number;
-}
-
-export interface UserList {
-  users: User[];
-  total: number;
-  skip: number;
-  limit: number;
-}
-
-export interface DeletedUser extends User {
-  isDeleted: boolean;
-  deletedOn: string;
-}
-
-export interface AuthSession {
-  id: number;
-  username: string;
-  accessToken: string;
-  refreshToken: string;
+  userName: string;
+  status: boolean;
+  deleted: boolean;
+  userRole: { id: number; name: string };
+  employee: { empNumber: number; firstName: string; lastName: string };
 }

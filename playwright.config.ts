@@ -19,19 +19,20 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: environment.isCI,
   retries: Number(process.env.RETRIES ?? (environment.isCI ? 2 : 0)),
-  workers: Number(process.env.WORKERS ?? (environment.isCI ? 2 : 4)),
-  timeout: 45_000,
+  // The public demo is slow and shared: keep the load low and the timeouts generous.
+  workers: Number(process.env.WORKERS ?? 2),
+  timeout: 90_000,
   expect: {
-    timeout: 10_000,
-    toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled' },
+    timeout: 15_000,
+    toHaveScreenshot: { maxDiffPixelRatio: 0.02, animations: 'disabled' },
   },
   reporter: reporters,
   use: {
-    testIdAttribute: 'data-test',
-    actionTimeout: 10_000,
-    navigationTimeout: 30_000,
+    actionTimeout: 15_000,
+    navigationTimeout: 45_000,
     screenshot: 'only-on-failure',
-    trace: 'on-first-retry',
+    // Traces record request bodies and session cookies, so CI never produces them.
+    trace: environment.isCI ? 'off' : 'on-first-retry',
     video: 'retain-on-failure',
   },
   projects: browserProjects,

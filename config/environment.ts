@@ -8,14 +8,10 @@ const ENVIRONMENT_NAMES = ['qa', 'staging', 'production'] as const;
 export type EnvironmentName = (typeof ENVIRONMENT_NAMES)[number];
 
 /**
- * The public demo applications have a single deployment, so every environment
- * defaults to the same URLs. Point them elsewhere with <ENV>_BASE_URL and
- * <ENV>_API_BASE_URL (for example STAGING_BASE_URL).
+ * OrangeHRM publishes one demo deployment, so every environment defaults to it.
+ * Point them elsewhere with <ENV>_BASE_URL (for example STAGING_BASE_URL).
  */
-const DEFAULT_URLS = {
-  ui: 'https://www.saucedemo.com/',
-  api: 'https://dummyjson.com/',
-};
+const DEFAULT_BASE_URL = 'https://opensource-demo.orangehrmlive.com/web/index.php/';
 
 const sharedEnvFile = path.join(ROOT_DIR, '.env');
 const name = resolveEnvironmentName();
@@ -53,16 +49,16 @@ function withTrailingSlash(url: string): string {
   return url.endsWith('/') ? url : `${url}/`;
 }
 
+const baseUrl = withTrailingSlash(read('BASE_URL') ?? DEFAULT_BASE_URL);
+
 export const environment = {
   name,
-  baseUrl: withTrailingSlash(read('BASE_URL') ?? DEFAULT_URLS.ui),
-  apiBaseUrl: withTrailingSlash(read('API_BASE_URL') ?? DEFAULT_URLS.api),
+  baseUrl,
+  /** The REST API the OrangeHRM web client itself uses; it authenticates by session cookie. */
+  apiBaseUrl: `${baseUrl}api/v2/`,
   isCI: Boolean(process.env.CI),
-  // Getters keep credentials lazy: API runs do not need UI credentials and vice versa.
-  get uiCredentials(): Credentials {
-    return { username: required('SAUCE_USERNAME'), password: required('SAUCE_PASSWORD') };
-  },
-  get apiCredentials(): Credentials {
-    return { username: required('API_USERNAME'), password: required('API_PASSWORD') };
+  // A getter keeps credentials lazy, so signed-out tests run without them.
+  get adminCredentials(): Credentials {
+    return { username: required('ORANGEHRM_USERNAME'), password: required('ORANGEHRM_PASSWORD') };
   },
 };

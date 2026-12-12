@@ -1,20 +1,23 @@
 import users from '../../test-data/users.json';
-import { environment } from '../../config/environment';
-import type { Credentials } from '../types/user.types';
 
-export interface InvalidLoginCase extends Credentials {
+export interface InvalidLoginCase {
   title: string;
-  expectedError: string;
+  username: string;
+  password: string;
+}
+
+export interface EmptyFieldCase extends InvalidLoginCase {
+  requiredFields: number;
 }
 
 export const TestData = {
-  /** Invalid-login scenarios; rows without a password use the configured valid one. */
+  /** Credentials OrangeHRM must reject. None of them are real. */
   invalidLogins(): InvalidLoginCase[] {
-    return users.invalidLogins.map((row) => ({
-      title: row.title,
-      username: row.username,
-      expectedError: row.expectedError,
-      password: row.password ?? environment.uiCredentials.password,
-    }));
+    return users.invalidLogins;
+  },
+
+  /** Submissions the login form must block before sending. */
+  emptyFieldLogins(): EmptyFieldCase[] {
+    return users.emptyFieldLogins;
   },
 };

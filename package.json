@@ -1,8 +1,8 @@
 {
-  "name": "playwright-automation-framework",
+  "name": "orangehrm-automation-framework",
   "version": "1.0.0",
   "private": true,
-  "description": "Playwright + TypeScript UI, API and visual test automation framework",
+  "description": "Playwright + TypeScript HR application test framework for OrangeHRM",
   "type": "commonjs",
   "engines": {
     "node": ">=22"
