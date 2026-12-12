@@ -27,6 +27,8 @@ export default defineConfig({
     toHaveScreenshot: { maxDiffPixelRatio: 0.02, animations: 'disabled' },
   },
   reporter: reporters,
+  // In CI, reports would otherwise embed the commit author's email and the diff.
+  captureGitInfo: { commit: false, diff: false },
   use: {
     actionTimeout: 15_000,
     navigationTimeout: 45_000,

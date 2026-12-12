@@ -23,6 +23,7 @@ playwright/.auth
 **/node_modules
 **/test-results
 **/playwright-report
+**/pages-site
 **/blob-report
 **/coverage
 **/*.log

@@ -25,6 +25,10 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    outputs:
+      pages: ${{ steps.pages-artifact.outcome }}
+      # Named per attempt: "Re-run all jobs" would otherwise leave two artifacts with one name.
+      pages-artifact: github-pages-${{ github.run_attempt }}
     # Same image as the Dockerfile, so visual baselines render identically.
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble
@@ -63,6 +67,7 @@ jobs:
         run: npx playwright install --with-deps
 
       - name: Run tests
+        id: tests
         run: npm test
 
       # Failure snapshots (*.md) include the contents of password boxes: never upload them.
@@ -90,3 +95,66 @@ jobs:
           path: test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+      # Public site: main only, and only when this run's tests actually produced the report.
+      - name: Build sanitized Pages site
+        id: pages
+        if: >-
+          ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+          (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') }}
+        run: node .github/scripts/build-pages-site.js
+
+      - name: Upload Pages artifact
+        id: pages-artifact
+        if: ${{ !cancelled() && steps.pages.outputs.ready == 'true' }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: pages-site/
+
+  deploy:
+    needs: test
+    # Runs after failed tests too, but only if a checked report was uploaded.
+    if: ${{ !cancelled() && needs.test.outputs.pages == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read # to look up newer runs of this workflow
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # A re-run keeps its run number, so an older run can never replace a newer run's report,
+      # even for the same commit. Deployments are serialised by the "pages" group above.
+      - name: Check this is still the newest run
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          newest=0
+          for event in push workflow_dispatch; do
+            number=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/playwright.yml/runs?branch=main&event=$event&per_page=1" \
+              --jq '.workflow_runs[0].run_number // 0')
+            if (( number > newest )); then newest=$number; fi
+          done
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if (( newest > GITHUB_RUN_NUMBER )); then
+            echo "::notice::Not deploying: run #$newest is newer than run #$GITHUB_RUN_NUMBER."
+          elif [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "::notice::Not deploying: main has moved on to a newer commit."
+          else
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        if: ${{ steps.latest.outputs.current == 'true' }}
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.test.outputs.pages-artifact }}
