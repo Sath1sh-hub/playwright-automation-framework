@@ -24,8 +24,8 @@ import { LeaveService } from '../services/LeaveService';
 import { UserService } from '../services/UserService';
 import type { Employee } from '../types/employee.types';
 import type { SystemAccount } from '../types/user.types';
-import { hideDemoCredentials } from '../utils/demoCredentials';
 import { EvidenceHelper } from '../utils/EvidenceHelper';
+import { protectRecordings } from '../utils/recordingPrivacy';
 
 /** A second, separately signed-in person: a new employee with a self-service account. */
 export interface EssUser {
@@ -39,8 +39,8 @@ export interface EssUser {
 interface Options {
   /** Start the test already logged in as administrator: test.use({ authenticated: true }). */
   authenticated: boolean;
-  /** Keep the demo's printed password out of videos and screenshots. */
-  hideCredentials: boolean;
+  /** Keep the printed demo password and other people's records out of videos and screenshots. */
+  privateRecordings: boolean;
 }
 
 interface Fixtures {
@@ -82,7 +82,7 @@ function adminStorageState(
 
 export const test = base.extend<Options & Fixtures>({
   authenticated: [false, { option: true }],
-  hideCredentials: [true, { option: true }],
+  privateRecordings: [true, { option: true }],
 
   /** Path of a saved administrator session. */
   adminSession: async ({ browser, baseURL }, use, testInfo) => {
@@ -92,11 +92,11 @@ export const test = base.extend<Options & Fixtures>({
   // Extends `context`, not `storageState`: Playwright's automatic fixtures depend on storageState,
   // so work done there runs for every test and before `use` options are applied.
   context: async (
-    { context, authenticated, hideCredentials, browser, baseURL },
+    { context, authenticated, privateRecordings, browser, baseURL },
     use,
     testInfo,
   ) => {
-    if (hideCredentials) await hideDemoCredentials(context);
+    if (privateRecordings) await protectRecordings(context);
     if (authenticated) {
       await context.setStorageState(await adminStorageState(browser, baseURL, testInfo));
     }
@@ -173,7 +173,7 @@ export const test = base.extend<Options & Fixtures>({
   },
 
   // Playwright's `video` setting only records its built-in context, so extra ones are recorded here.
-  newSession: async ({ browser, video, hideCredentials }, use, testInfo) => {
+  newSession: async ({ browser, video, privateRecordings }, use, testInfo) => {
     const contexts: BrowserContext[] = [];
     const record = video !== 'off';
     await use(async () => {
@@ -182,7 +182,7 @@ export const test = base.extend<Options & Fixtures>({
         ...(record ? { recordVideo: { dir: testInfo.outputPath('.recording') } } : {}),
       });
       contexts.push(context);
-      if (hideCredentials) await hideDemoCredentials(context);
+      if (privateRecordings) await protectRecordings(context);
       return context.newPage();
     });
     for (const [index, context] of contexts.entries()) {

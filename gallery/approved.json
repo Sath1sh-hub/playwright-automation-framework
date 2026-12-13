@@ -1,0 +1,94 @@
+{
+  "items": [
+    {
+      "sha256": "36e50f978e4c18e650c1b8211f4698b7666ca1862174472f6539bf6844a4a7a3",
+      "type": "png",
+      "category": "users",
+      "spec": "e2e/admin/users.spec.ts",
+      "test": "User administration › creates an ESS user and shows its role",
+      "browser": "chromium",
+      "label": "created user with role",
+      "captured": "2026-12-13",
+      "commit": "1d5161b with local changes"
+    },
+    {
+      "sha256": "fae150d3c51417cdff9e36706f05734292af3c1af13506880d1f37a3c2f651fa",
+      "type": "webm",
+      "category": "users",
+      "spec": "e2e/admin/users.spec.ts",
+      "test": "User administration › creates an ESS user and shows its role",
+      "browser": "chromium",
+      "label": "Test run",
+      "captured": "2026-12-13",
+      "commit": "1d5161b with local changes"
+    },
+    {
+      "sha256": "e7bec45b6f35373aac1fba7fbbea9c9a23ce34ec55d1dac4546ab36865eafb19",
+      "type": "png",
+      "category": "users",
+      "spec": "e2e/admin/users.spec.ts",
+      "test": "User form validation › requires every field",
+      "browser": "chromium",
+      "label": "required field messages",
+      "captured": "2026-12-13",
+      "commit": "1d5161b with local changes"
+    },
+    {
+      "sha256": "9cb44984c2e7d41442906d03f1a7db01318c722262fa22912d5650afac7da7b5",
+      "type": "png",
+      "category": "authentication",
+      "spec": "e2e/authentication/login.spec.ts",
+      "test": "Login › rejects wrong password",
+      "browser": "chromium",
+      "label": "authentication error",
+      "captured": "2026-12-13",
+      "commit": "1d5161b with local changes"
+    },
+    {
+      "sha256": "8d91d957b0a59f4aa2c657227b05f9b651f7c39cc5d0071f58b0ba367f4510a2",
+      "type": "webm",
+      "category": "authentication",
+      "spec": "e2e/authentication/login.spec.ts",
+      "test": "Login › requires input: empty password",
+      "browser": "chromium",
+      "label": "Test run",
+      "captured": "2026-12-13",
+      "commit": "1d5161b with local changes",
+      "poster": "22402c62d3cb2869b504e12155928d12371d4dd9f996d351da2809310851cb20"
+    },
+    {
+      "sha256": "7789112fe3912a233fc90aba533b621dd29bf6d35cdd12a108f151334fff669e",
+      "type": "png",
+      "category": "employees",
+      "spec": "e2e/employees/employee.spec.ts",
+      "test": "Employee management › rejects a duplicate employee ID",
+      "browser": "chromium",
+      "label": "duplicate employee id error",
+      "captured": "2026-12-13",
+      "commit": "1d5161b with local changes"
+    },
+    {
+      "sha256": "a88b25220cec0030170667755660a68f6be412fb233049f2b18b3d056310929b",
+      "type": "webm",
+      "category": "employees",
+      "spec": "e2e/employees/employee.spec.ts",
+      "test": "Employee form validation › requires a first and last name",
+      "browser": "chromium",
+      "label": "Test run",
+      "captured": "2026-12-13",
+      "commit": "1d5161b with local changes",
+      "poster": "5a5941945e79af36dddf8a52ed74b86bf3c516af6508961781418551716de7ee"
+    },
+    {
+      "sha256": "28a5746e4fac293ac152f2742b27ba2b9c29692851b795c2ef159c9cdfdebd4a",
+      "type": "png",
+      "category": "leave",
+      "spec": "e2e/leave/leave.spec.ts",
+      "test": "Leave management › an administrator assigns leave",
+      "browser": "chromium",
+      "label": "leave assigned",
+      "captured": "2026-12-13",
+      "commit": "1d5161b with local changes"
+    }
+  ]
+}

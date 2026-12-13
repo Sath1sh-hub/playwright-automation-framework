@@ -103,6 +103,12 @@ jobs:
           (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') }}
         run: node .github/scripts/build-pages-site.js
 
+      # Adds gallery.html and only the media a person approved (gallery/approved.json). If this
+      # fails, the job fails and the report page is deployed without any media.
+      - name: Add evidence gallery
+        if: ${{ !cancelled() && steps.pages.outputs.ready == 'true' }}
+        run: node .github/scripts/gallery.js build
+
       - name: Upload Pages artifact
         id: pages-artifact
         if: ${{ !cancelled() && steps.pages.outputs.ready == 'true' }}

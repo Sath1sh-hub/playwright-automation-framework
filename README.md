@@ -125,12 +125,32 @@ uploaded. `npm run test:security` checks these rules with made-up secrets.
 **Screenshots, videos and traces exist only where the tests ran.** Those made in CI are discarded
 with the runner, so run the tests locally to get them. They can show other demo users' data: check
 them before sharing. The login page's printed credentials are hidden in every browser test except
-the visual one, whose baseline includes them.
+the visual one, whose baseline includes them. The same tests blur the signed-in person, dashboard
+posts, and list rows that are not the framework's own test records.
 
 Redaction recognises known kinds of secret. Text such as an assertion message can still quote
 names or other data from the shared demo.
 
 Passwords must be typed with `fillSecret`: `locator.fill` records the value in the report.
+
+## Evidence gallery
+
+GitHub Pages also serves `gallery.html`: the latest run's results, plus screenshots and videos that
+**a person has approved**. Media made by CI is never published, because no check can prove what a
+picture shows. To publish or replace media:
+
+1. `npm test`
+2. `npm run gallery:review` copies the Chromium validation screenshots and videos to
+   `gallery-review/` (not committed).
+3. Open `gallery-review/review.html`, look at each file, tick what may be public, and run the
+   command it shows.
+4. Commit `gallery/`.
+
+The approved set is exactly what the last `approve` command named; `approve --add <id>` adds to it
+and `approve --none` withdraws all. `node .github/scripts/gallery.js poster <video id>` cuts a still
+from an approved video for its card. Visual, API, smoke and component checks show results only.
+CI publishes a file only if its SHA-256 matches the list. Withdrawing stops publication but **does
+not remove the file from Git history**.
 
 ## Docker
 

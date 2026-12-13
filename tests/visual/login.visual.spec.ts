@@ -4,7 +4,7 @@ import { expect, test } from '../../src/fixtures/test-fixtures';
 // Baselines are per platform. Refresh them with: npm run test:update-snapshots
 test.describe('Visual', () => {
   // The baseline images include the demo's credentials box, so it stays visible here.
-  test.use({ hideCredentials: false });
+  test.use({ privateRecordings: false });
 
   test('login form layout', async ({ loginPage, page }) => {
     await loginPage.goto();

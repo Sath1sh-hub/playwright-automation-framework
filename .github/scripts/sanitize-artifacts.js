@@ -244,7 +244,9 @@ async function main() {
   if (page) fs.appendFileSync(page, summary);
 }
 
-main().catch((error) => {
+module.exports = { knownSecrets, leaks };
+
+if (require.main === module) main().catch((error) => {
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.rmSync(`${OUT}.partial`, { recursive: true, force: true });
   // Error codes only for file system errors: messages can quote file contents.

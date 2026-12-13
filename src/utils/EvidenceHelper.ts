@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { ROOT_DIR } from '../../config/environment';
-import { DEMO_CREDENTIALS } from './demoCredentials';
+import { DEMO_CREDENTIALS } from './recordingPrivacy';
 
 export const EVIDENCE_DIR = path.join(ROOT_DIR, 'test-results', 'evidence');
 
@@ -45,6 +45,8 @@ export class EvidenceHelper {
     await expect(page.locator(`${DEMO_CREDENTIALS}:visible`)).toHaveCount(0);
     const image = await page.screenshot({
       animations: 'disabled',
+      // Neutral grey: these pictures can be shown in the public gallery.
+      maskColor: '#d0d5dd',
       mask: PRIVATE_AREAS.map((selector) => page.locator(selector)),
     });
     await mkdir(folder, { recursive: true });

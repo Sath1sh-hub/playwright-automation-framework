@@ -26,6 +26,7 @@ playwright/.auth
 **/pages-site
 **/public-artifacts*
 **/local-evidence
+**/gallery-review
 **/blob-report
 **/coverage
 **/*.log

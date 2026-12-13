@@ -7,6 +7,7 @@ playwright-report/
 pages-site/
 public-artifacts*/
 local-evidence/
+gallery-review/
 blob-report/
 playwright/.auth/*
 !playwright/.auth/.gitkeep
