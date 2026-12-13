@@ -19,6 +19,7 @@
     "report": "playwright show-report",
     "gallery:review": "node .github/scripts/gallery.js review",
     "test:security": "node --test .github/scripts/sanitize-artifacts.test.js .github/scripts/gallery.test.js",
+    "test:privacy": "playwright test -c safety/playwright.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

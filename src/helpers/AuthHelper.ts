@@ -7,6 +7,7 @@ import { DashboardPage } from '../pages/DashboardPage';
 import { LoginPage } from '../pages/LoginPage';
 import type { Credentials } from '../types/user.types';
 import { Logger } from '../utils/Logger';
+import { protectRecordings } from '../utils/recordingPrivacy';
 
 export const AUTH_DIR = path.join(ROOT_DIR, 'playwright', '.auth');
 
@@ -42,6 +43,8 @@ export class AuthHelper {
       storageState: { cookies: [], origins: [] },
     });
     try {
+      // Playwright's automatic screenshots include this context, so it is filtered like any other.
+      await protectRecordings(context);
       const page = await context.newPage();
       const loginPage = new LoginPage(page);
       await loginPage.goto();

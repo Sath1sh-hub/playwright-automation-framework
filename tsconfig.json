@@ -18,5 +18,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["config", "src", "tests", "scripts", "playwright.config.ts"]
+  "include": ["config", "src", "tests", "scripts", "safety", "playwright.config.ts"]
 }
